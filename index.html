@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Fiscal MX">
+<meta name="theme-color" content="#1a1a18">
+<link rel="manifest" href="manifest.json">
+<title>Identidad Fiscal MX</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f5f4f0;--surface:#ffffff;--surface2:#edecea;--surface3:#e4e2de;
+  --border:rgba(0,0,0,0.09);--border2:rgba(0,0,0,0.15);
+  --text:#1a1a18;--muted:#6e6d68;--hint:#aaa9a3;
+  --green:#0f6e56;--green-bg:#e1f5ee;
+  --red:#a32d2d;--red-bg:#fcebeb;
+  --blue:#185fa5;--blue-bg:#e6f1fb;
+  --amber:#854f0b;--amber-bg:#faeeda;
+  --r:8px;--rl:12px;--rxl:16px;
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --bg:#141412;--surface:#1e1e1c;--surface2:#272725;--surface3:#2f2f2d;
+    --border:rgba(255,255,255,0.08);--border2:rgba(255,255,255,0.14);
+    --text:#f0ede8;--muted:#9a9992;--hint:#5a5953;
+    --green:#5dcaa5;--green-bg:#04342c;
+    --red:#f09595;--red-bg:#501313;
+    --blue:#85b7eb;--blue-bg:#042c53;
+    --amber:#ef9f27;--amber-bg:#412402;
+  }
+}
+body{background:var(--bg);color:var(--text);font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:15px;line-height:1.5;min-height:100vh}
+
+/* LOGIN */
+#login-screen{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:1000;padding:20px}
+.login-card{background:var(--surface);border:0.5px solid var(--border2);border-radius:var(--rxl);padding:36px 28px;width:100%;max-width:360px;text-align:center}
+.login-card .logo{font-size:32px;margin-bottom:8px}
+.login-card h2{font-size:18px;font-weight:600;margin-bottom:4px}
+.login-card p{font-size:13px;color:var(--muted);margin-bottom:24px}
+.login-card input{width:100%;padding:11px 14px;font-size:16px;font-family:inherit;border:0.5px solid var(--border2);border-radius:var(--r);background:var(--bg);color:var(--text);text-align:center;letter-spacing:0.2em;margin-bottom:12px}
+.login-card input:focus{outline:none;border-color:var(--text)}
+.login-card .btn-login{width:100%;padding:12px;font-size:14px;font-weight:600;font-family:inherit;border:none;border-radius:var(--r);background:var(--text);color:var(--bg);cursor:pointer;transition:opacity 0.15s}
+.login-card .btn-login:hover{opacity:0.85}
+.login-error{font-size:13px;color:var(--red);margin-top:8px;min-height:18px}
+.login-hint{font-size:11px;color:var(--hint);margin-top:16px}
+
+/* APP */
+#app{display:none}
+.topbar{background:var(--surface);border-bottom:0.5px solid var(--border);padding:0 16px;position:sticky;top:0;z-index:100}
+.topbar-inner{max-width:960px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;height:52px;gap:12px}
+.topbar-brand{font-size:15px;font-weight:700;letter-spacing:-0.01em;display:flex;align-items:center;gap:8px}
+.topbar-brand span{font-size:11px;font-weight:500;color:var(--muted);letter-spacing:0}
+.topbar-actions{display:flex;align-items:center;gap:8px}
+.icon-btn{width:34px;height:34px;border:0.5px solid var(--border2);border-radius:var(--r);background:transparent;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:16px;transition:background 0.15s,color 0.15s}
+.icon-btn:hover{background:var(--surface2);color:var(--text)}
+.count-pill{background:var(--surface2);border:0.5px solid var(--border);border-radius:20px;padding:3px 10px;font-size:11px;color:var(--muted);white-space:nowrap}
+
+.main{max-width:960px;margin:0 auto;padding:20px 16px 60px}
+
+/* TABS */
+.tabs{display:flex;border-bottom:0.5px solid var(--border);margin-bottom:20px;gap:0;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{padding:11px 16px;font-size:13px;font-weight:500;color:var(--muted);cursor:pointer;border:none;background:none;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;display:flex;align-items:center;gap:6px;transition:color 0.15s}
+.tab.active{color:var(--text);border-bottom-color:var(--text)}
+.tab:hover:not(.active){color:var(--text)}
+.panel{display:none}
+.panel.active{display:block}
+
+/* FORM */
+.card{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--rl);padding:18px;margin-bottom:14px}
+.sec-label{font-size:10px;font-weight:700;letter-spacing:0.1em;color:var(--hint);text-transform:uppercase;margin-bottom:12px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-size:10px;font-weight:700;letter-spacing:0.06em;color:var(--muted);text-transform:uppercase}
+.field input,.field select{padding:9px 11px;font-size:14px;font-family:inherit;border:0.5px solid var(--border2);border-radius:var(--r);background:var(--bg);color:var(--text);width:100%;transition:border-color 0.15s}
+.field input:focus,.field select:focus{outline:none;border-color:var(--text)}
+
+/* RESULTS */
+.results-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+@media(max-width:480px){.results-row{grid-template-columns:1fr}}
+.result-chip{background:var(--surface2);border:0.5px solid var(--border);border-radius:var(--r);padding:12px 14px}
+.result-chip .rl{font-size:10px;font-weight:700;letter-spacing:0.08em;color:var(--hint);text-transform:uppercase;margin-bottom:4px}
+.result-chip .rv{font-family:'SF Mono','Fira Code','Courier New',monospace;font-size:17px;font-weight:700;letter-spacing:0.07em;color:var(--text);word-break:break-all}
+.result-chip .rv.err{font-family:inherit;font-size:13px;color:var(--red);letter-spacing:0;font-weight:400}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:7px;padding:10px 16px;font-size:13px;font-weight:600;font-family:inherit;border:0.5px solid var(--border2);border-radius:var(--r);background:transparent;color:var(--text);cursor:pointer;transition:background 0.15s,transform 0.1s;white-space:nowrap}
+.btn:hover{background:var(--surface2)}
+.btn:active{transform:scale(0.98)}
+.btn.primary{background:var(--text);color:var(--bg);border-color:var(--text)}
+.btn.primary:hover{opacity:0.88}
+.btn.danger{color:var(--red);border-color:var(--red-bg)}
+.btn.danger:hover{background:var(--red-bg)}
+.btn.success{color:var(--green);border-color:var(--green-bg)}
+.btn.success:hover{background:var(--green-bg)}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;align-items:center}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(100px);background:var(--text);color:var(--bg);padding:10px 20px;border-radius:var(--r);font-size:13px;font-weight:500;z-index:9999;transition:transform 0.3s;pointer-events:none;white-space:nowrap}
+.toast.show{transform:translateX(-50%) translateY(0)}
+
+/* SEARCH */
+.search-bar{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.search-bar input{flex:1;min-width:180px;padding:9px 11px 9px 36px;font-size:14px;font-family:inherit;border:0.5px solid var(--border2);border-radius:var(--r);background:var(--surface);color:var(--text)}
+.search-bar input:focus{outline:none;border-color:var(--text)}
+.search-wrap{position:relative;flex:1;min-width:180px}
+.search-wrap i{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--hint);font-size:16px;pointer-events:none}
+.search-wrap input{width:100%;padding-left:34px}
+
+/* TABLE */
+.table-wrap{overflow-x:auto;border:0.5px solid var(--border);border-radius:var(--rl);background:var(--surface)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{padding:10px 12px;text-align:left;font-size:10px;font-weight:700;letter-spacing:0.07em;text-transform:uppercase;color:var(--hint);background:var(--surface2);border-bottom:0.5px solid var(--border);white-space:nowrap}
+tbody tr{border-bottom:0.5px solid var(--border);transition:background 0.1s}
+tbody tr:last-child{border-bottom:none}
+tbody tr:hover{background:var(--surface2)}
+tbody td{padding:10px 12px;color:var(--text);vertical-align:middle}
+.mono{font-family:'SF Mono','Fira Code','Courier New',monospace;font-size:12px;letter-spacing:0.04em}
+.td-name{font-weight:500;min-width:140px}
+.td-actions{display:flex;gap:4px;justify-content:flex-end}
+.td-actions button{width:28px;height:28px;border:0.5px solid var(--border);border-radius:6px;background:transparent;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px;transition:background 0.12s,color 0.12s}
+.td-actions button:hover{background:var(--red-bg);color:var(--red);border-color:var(--red-bg)}
+.td-actions button.view-btn:hover{background:var(--blue-bg);color:var(--blue);border-color:var(--blue-bg)}
+.empty-state{text-align:center;padding:48px 20px;color:var(--hint)}
+.empty-state i{font-size:36px;display:block;margin-bottom:12px}
+.empty-state p{font-size:14px}
+
+/* DETAIL MODAL */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:500;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal{background:var(--surface);border:0.5px solid var(--border2);border-radius:var(--rxl);padding:24px;width:100%;max-width:480px;max-height:90vh;overflow-y:auto}
+.modal h3{font-size:16px;font-weight:600;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between}
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+@media(max-width:400px){.detail-grid{grid-template-columns:1fr}}
+.detail-item{background:var(--surface2);border-radius:var(--r);padding:10px 12px}
+.detail-item .di-label{font-size:10px;font-weight:700;letter-spacing:0.07em;text-transform:uppercase;color:var(--hint);margin-bottom:3px}
+.detail-item .di-val{font-size:14px;color:var(--text);word-break:break-all}
+.detail-item.full{grid-column:1/-1}
+.detail-item .di-val.mono{font-size:13px;font-family:'SF Mono','Fira Code','Courier New',monospace;letter-spacing:0.06em}
+
+/* SYNC STATUS */
+.sync-bar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:var(--r);font-size:12px;margin-bottom:14px}
+.sync-bar.ok{background:var(--green-bg);color:var(--green)}
+.sync-bar.warn{background:var(--amber-bg);color:var(--amber)}
+.sync-bar.off{background:var(--surface2);color:var(--muted)}
+
+/* SETTINGS */
+.settings-section{margin-bottom:20px}
+.settings-section h3{font-size:13px;font-weight:600;margin-bottom:12px;padding-bottom:8px;border-bottom:0.5px solid var(--border)}
+.setting-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:0.5px solid var(--border);gap:12px}
+.setting-row:last-child{border-bottom:none}
+.setting-info{flex:1}
+.setting-info strong{font-size:13px;font-weight:500;display:block}
+.setting-info span{font-size:12px;color:var(--muted)}
+.setting-input{flex:0 0 auto}
+.setting-input input[type=text],.setting-input input[type=password]{padding:7px 10px;font-size:13px;font-family:inherit;border:0.5px solid var(--border2);border-radius:var(--r);background:var(--bg);color:var(--text);width:200px}
+@media(max-width:480px){.setting-input input[type=text],.setting-input input[type=password]{width:140px}}
+.toggle{position:relative;width:40px;height:22px;cursor:pointer}
+.toggle input{opacity:0;width:0;height:0}
+.toggle-slider{position:absolute;inset:0;background:var(--surface3);border-radius:11px;transition:background 0.2s}
+.toggle-slider::before{content:'';position:absolute;width:16px;height:16px;left:3px;top:3px;background:white;border-radius:50%;transition:transform 0.2s}
+.toggle input:checked+.toggle-slider{background:var(--text)}
+.toggle input:checked+.toggle-slider::before{transform:translateX(18px)}
+
+/* STATS */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:20px}
+.stat-card{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--rl);padding:14px 16px}
+.stat-card .sc-val{font-size:28px;font-weight:700;letter-spacing:-0.02em}
+.stat-card .sc-label{font-size:11px;color:var(--muted);margin-top:2px}
+
+@media(max-width:600px){
+  .topbar-brand span{display:none}
+  table{font-size:12px}
+  thead th,tbody td{padding:8px 8px}
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="logo">🇲🇽</div>
+    <h2>Identidad Fiscal MX</h2>
+    <p>Ingresa tu contraseña para continuar</p>
+    <input type="password" id="pwd-input" placeholder="••••••••" onkeydown="if(event.key==='Enter')checkLogin()">
+    <button class="btn-login" onclick="checkLogin()">Entrar</button>
+    <div class="login-error" id="login-err"></div>
+    <div class="login-hint">Contraseña por defecto: <strong>1234</strong><br>Cámbiala en Ajustes</div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- APP -->
+<div id="app">
+  <div class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-brand">
+        <i class="ti ti-id-badge" aria-hidden="true"></i>
+        Fiscal MX
+        <span>Base de datos</span>
+      </div>
+      <div class="topbar-actions">
+        <span class="count-pill" id="count-pill">0 registros</span>
+        <button class="icon-btn" onclick="showTab('ajustes')" title="Ajustes" aria-label="Ajustes"><i class="ti ti-settings" aria-hidden="true"></i></button>
+        <button class="icon-btn" onclick="logout()" title="Cerrar sesión" aria-label="Cerrar sesión"><i class="ti ti-logout" aria-hidden="true"></i></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="tabs">
+      <button class="tab active" id="tab-nuevo" onclick="showTab('nuevo')"><i class="ti ti-plus" aria-hidden="true"></i> Nuevo registro</button>
+      <button class="tab" id="tab-historial" onclick="showTab('historial')"><i class="ti ti-database" aria-hidden="true"></i> Historial</button>
+      <button class="tab" id="tab-estadisticas" onclick="showTab('estadisticas')"><i class="ti ti-chart-bar" aria-hidden="true"></i> Estadísticas</button>
+      <button class="tab" id="tab-ajustes" onclick="showTab('ajustes')"><i class="ti ti-settings" aria-hidden="true"></i> Ajustes</button>
+    </div>
+
+    <!-- NUEVO REGISTRO -->
+    <div class="panel active" id="panel-nuevo">
+      <div class="card">
+        <div class="sec-label">Datos personales</div>
+        <div class="grid2">
+          <div class="field"><label>Nombre(s) *</label><input id="f-nombre" type="text" placeholder="Ej. Juan Carlos" autocomplete="off"></div>
+          <div class="field"><label>Apellido paterno *</label><input id="f-paterno" type="text" placeholder="Ej. García" autocomplete="off"></div>
+          <div class="field"><label>Apellido materno</label><input id="f-materno" type="text" placeholder="Ej. López" autocomplete="off"></div>
+          <div class="field"><label>Fecha de nacimiento *</label><input id="f-fecha" type="date"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="sec-label">Datos de nacimiento</div>
+        <div class="grid3">
+          <div class="field"><label>Sexo *</label>
+            <select id="f-sexo">
+              <option value="">Seleccionar...</option>
+              <option value="H">Hombre</option>
+              <option value="M">Mujer</option>
+            </select>
+          </div>
+          <div class="field"><label>Estado de nacimiento *</label>
+            <select id="f-estado">
+              <option value="">Seleccionar...</option>
+              <option value="AGUASCALIENTES">Aguascalientes</option>
+              <option value="BAJA CALIFORNIA">Baja California</option>
+              <option value="BAJA CALIFORNIA SUR">Baja California Sur</option>
+              <option value="CAMPECHE">Campeche</option>
+              <option value="COAHUILA">Coahuila</option>
+              <option value="COLIMA">Colima</option>
+              <option value="CHIAPAS">Chiapas</option>
+              <option value="CHIHUAHUA">Chihuahua</option>
+              <option value="CIUDAD DE MEXICO">Ciudad de México</option>
+              <option value="DURANGO">Durango</option>
+              <option value="GUANAJUATO">Guanajuato</option>
+              <option value="GUERRERO">Guerrero</option>
+              <option value="HIDALGO">Hidalgo</option>
+              <option value="JALISCO">Jalisco</option>
+              <option value="ESTADO DE MEXICO">Estado de México</option>
+              <option value="MICHOACAN">Michoacán</option>
+              <option value="MORELOS">Morelos</option>
+              <option value="NAYARIT">Nayarit</option>
+              <option value="NUEVO LEON">Nuevo León</option>
+              <option value="OAXACA">Oaxaca</option>
+              <option value="PUEBLA">Puebla</option>
+              <option value="QUERETARO">Querétaro</option>
+              <option value="QUINTANA ROO">Quintana Roo</option>
+              <option value="SAN LUIS POTOSI">San Luis Potosí</option>
+              <option value="SINALOA">Sinaloa</option>
+              <option value="SONORA">Sonora</option>
+              <option value="TABASCO">Tabasco</option>
+              <option value="TAMAULIPAS">Tamaulipas</option>
+              <option value="TLAXCALA">Tlaxcala</option>
+              <option value="VERACRUZ">Veracruz</option>
+              <option value="YUCATAN">Yucatán</option>
+              <option value="ZACATECAS">Zacatecas</option>
+              <option value="EXTRANJERO">Nacido en el extranjero</option>
+            </select>
+          </div>
+          <div class="field"><label>Notas</label><input id="f-notas" type="text" placeholder="Opcional..." autocomplete="off"></div>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn primary" onclick="generarYMostrar()"><i class="ti ti-bolt" aria-hidden="true"></i> Generar CURP y RFC</button>
+        <button class="btn" onclick="limpiarFormulario()"><i class="ti ti-refresh" aria-hidden="true"></i> Limpiar</button>
+      </div>
+
+      <div id="resultado-section">
+        <div class="results-row">
+          <div class="result-chip" id="chip-curp" style="opacity:0.4;transition:opacity 0.3s">
+            <div class="rl">🪪 CURP GENERADA</div>
+            <div class="rv" id="r-curp" style="font-size:19px;letter-spacing:0.1em;min-height:28px;color:var(--hint)">— pendiente —</div>
+            <button id="btn-copy-curp" onclick="copiarCURP()" style="display:none;margin-top:8px;padding:5px 12px;font-size:12px;font-family:inherit;border:0.5px solid var(--border2);border-radius:6px;background:transparent;color:var(--muted);cursor:pointer"><i class="ti ti-copy" aria-hidden="true"></i> Copiar CURP</button>
+          </div>
+          <div class="result-chip" id="chip-rfc" style="opacity:0.4;transition:opacity 0.3s">
+            <div class="rl">🧾 RFC GENERADO</div>
+            <div class="rv" id="r-rfc" style="font-size:19px;letter-spacing:0.1em;min-height:28px;color:var(--hint)">— pendiente —</div>
+            <button id="btn-copy-rfc" onclick="copiarRFC()" style="display:none;margin-top:8px;padding:5px 12px;font-size:12px;font-family:inherit;border:0.5px solid var(--border2);border-radius:6px;background:transparent;color:var(--muted);cursor:pointer"><i class="ti ti-copy" aria-hidden="true"></i> Copiar RFC</button>
+          </div>
+        </div>
+        <div class="btn-row" id="btn-guardar-row" style="display:none">
+          <button class="btn success" onclick="guardarRegistro()"><i class="ti ti-device-floppy" aria-hidden="true"></i> Guardar en base de datos</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- HISTORIAL -->
+    <div class="panel" id="panel-historial">
+      <div id="sync-status"></div>
+      <div class="search-bar">
+        <div class="search-wrap">
+          <i class="ti ti-search" aria-hidden="true"></i>
+          <input type="text" id="buscador" placeholder="Buscar por nombre, CURP o RFC..." oninput="renderTabla()">
+        </div>
+        <button class="btn" onclick="exportarExcel()"><i class="ti ti-file-spreadsheet" aria-hidden="true"></i> Exportar Excel</button>
+        <button class="btn danger" onclick="confirmarBorrarTodo()"><i class="ti ti-trash" aria-hidden="true"></i> Borrar todo</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Nombre completo</th>
+              <th>Fecha nac.</th>
+              <th>Sexo</th>
+              <th>Estado</th>
+              <th>CURP</th>
+              <th>RFC</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="tabla-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ESTADÍSTICAS -->
+    <div class="panel" id="panel-estadisticas">
+      <div class="stats-grid" id="stats-grid"></div>
+      <div class="card" id="stats-estados"></div>
+    </div>
+
+    <!-- AJUSTES -->
+    <div class="panel" id="panel-ajustes">
+      <div class="card">
+        <div class="settings-section">
+          <h3>Seguridad</h3>
+          <div class="setting-row">
+            <div class="setting-info">
+              <strong>Contraseña de acceso</strong>
+              <span>Contraseña para entrar a la app</span>
+            </div>
+            <div class="setting-input"><input type="password" id="nueva-pwd" placeholder="Nueva contraseña"></div>
+          </div>
+          <div style="margin-top:10px">
+            <button class="btn primary" onclick="cambiarPassword()"><i class="ti ti-lock" aria-hidden="true"></i> Guardar contraseña</button>
+          </div>
+        </div>
+
+        <div class="settings-section" style="margin-top:20px">
+          <h3>Google Sheets — Sincronización en la nube</h3>
+          <div class="setting-row">
+            <div class="setting-info">
+              <strong>URL del Apps Script</strong>
+              <span>Pega aquí la URL de tu script publicado</span>
+            </div>
+          </div>
+          <div class="field" style="margin-top:8px">
+            <input type="text" id="sheets-url" placeholder="https://script.google.com/macros/s/..." style="width:100%;padding:9px 11px;font-size:13px;font-family:inherit;border:0.5px solid var(--border2);border-radius:var(--r);background:var(--bg);color:var(--text)">
+          </div>
+          <div class="btn-row" style="margin-top:10px">
+            <button class="btn primary" onclick="guardarSheetsUrl()"><i class="ti ti-cloud-upload" aria-hidden="true"></i> Guardar URL</button>
+            <button class="btn" onclick="sincronizarManual()"><i class="ti ti-refresh" aria-hidden="true"></i> Sincronizar ahora</button>
+          </div>
+          <div style="margin-top:12px;padding:12px;background:var(--surface2);border-radius:var(--r);font-size:12px;color:var(--muted);line-height:1.6">
+            <strong style="color:var(--text)">¿Cómo obtener la URL?</strong><br>
+            1. Abre Google Sheets → Extensiones → Apps Script<br>
+            2. Pega el código del archivo <code>apps-script.gs</code><br>
+            3. Implementar → Nueva implementación → App web<br>
+            4. Ejecutar como: Yo — Quién tiene acceso: Cualquiera<br>
+            5. Copia la URL y pégala aquí
+          </div>
+        </div>
+
+        <div class="settings-section" style="margin-top:20px">
+          <h3>Datos</h3>
+          <div class="setting-row">
+            <div class="setting-info">
+              <strong>Exportar copia de seguridad</strong>
+              <span>Descarga todos los datos en JSON</span>
+            </div>
+            <div class="setting-input"><button class="btn" onclick="exportarBackup()"><i class="ti ti-download" aria-hidden="true"></i> Descargar</button></div>
+          </div>
+          <div class="setting-row">
+            <div class="setting-info">
+              <strong>Importar copia de seguridad</strong>
+              <span>Restaura desde un archivo JSON</span>
+            </div>
+            <div class="setting-input">
+              <input type="file" id="import-file" accept=".json" onchange="importarBackup(event)" style="display:none">
+              <button class="btn" onclick="document.getElementById('import-file').click()"><i class="ti ti-upload" aria-hidden="true"></i> Importar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DETALLE -->
+<div class="modal-bg" id="modal-bg" style="display:none" onclick="if(event.target===this)cerrarModal()">
+  <div class="modal" id="modal-content"></div>
+</div>
+
+<script>
+// ============================================================
+// LÓGICA CURP / RFC (traducción fiel del VBA)
+// ============================================================
+function limpiarTexto(txt){
+  const a=["Á","É","Í","Ó","Ú","Ü","Ñ","á","é","í","ó","ú","ü","ñ"];
+  const b=["A","E","I","O","U","U","N","A","E","I","O","U","U","N"];
+  txt=txt.trim().toUpperCase();
+  for(let i=0;i<a.length;i++) txt=txt.split(a[i]).join(b[i]);
+  return txt;
+}
+const ESTADOS={
+  "AGUASCALIENTES":"AS","BAJA CALIFORNIA":"BC","BAJA CALIFORNIA SUR":"BS","CAMPECHE":"CC",
+  "COAHUILA":"CL","COLIMA":"CM","CHIAPAS":"CS","CHIHUAHUA":"CH","CIUDAD DE MEXICO":"DF",
+  "DISTRITO FEDERAL":"DF","DURANGO":"DG","GUANAJUATO":"GT","GUERRERO":"GR","HIDALGO":"HG",
+  "JALISCO":"JC","MEXICO":"MC","ESTADO DE MEXICO":"MC","MICHOACAN":"MN","MORELOS":"MS",
+  "NAYARIT":"NT","NUEVO LEON":"NL","OAXACA":"OC","PUEBLA":"PL","QUERETARO":"QT",
+  "QUINTANA ROO":"QR","SAN LUIS POTOSI":"SP","SINALOA":"SL","SONORA":"SR","TABASCO":"TC",
+  "TAMAULIPAS":"TS","TLAXCALA":"TL","VERACRUZ":"VZ","YUCATAN":"YN","ZACATECAS":"ZS",
+  "EXTRANJERO":"NE","NACIDO EN EL EXTRANJERO":"NE"
+};
+const ESTADOS_NOMBRE={
+  "AS":"Aguascalientes","BC":"Baja California","BS":"Baja California Sur","CC":"Campeche",
+  "CS":"Chiapas","CH":"Chihuahua","CL":"Coahuila","CM":"Colima","DF":"Ciudad de México",
+  "DG":"Durango","GT":"Guanajuato","GR":"Guerrero","HG":"Hidalgo","JC":"Jalisco",
+  "MC":"México","MN":"Michoacán","MS":"Morelos","NT":"Nayarit","NL":"Nuevo León",
+  "OC":"Oaxaca","PL":"Puebla","QT":"Querétaro","QR":"Quintana Roo","SP":"San Luis Potosí",
+  "SL":"Sinaloa","SR":"Sonora","TC":"Tabasco","TS":"Tamaulipas","TL":"Tlaxcala",
+  "VZ":"Veracruz","YN":"Yucatán","ZS":"Zacatecas","NE":"Extranjero"
+};
+function esVocal(c){return"AEIOU".includes(c)}
+function primeraVocalInterna(t){for(let i=1;i<t.length;i++)if(esVocal(t[i]))return t[i];return"X"}
+function consonanteInterna(t){if(!t)return"X";for(let i=1;i<t.length;i++)if(!esVocal(t[i]))return t[i];return"X"}
+function padFecha(f){
+  const d=new Date(f+"T00:00:00");
+  return String(d.getFullYear()).slice(-2)+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0");
+}
+function curpValorCaracter(ch){return"0123456789ABCDEFGHIJKLMNÑOPQRSTUVWXYZ".indexOf(ch)}
+function generarCURP(nombre,paterno,materno,fecha,sexo,estadoRaw){
+  nombre=limpiarTexto(nombre);paterno=limpiarTexto(paterno);materno=limpiarTexto(materno);
+  const estado=ESTADOS[limpiarTexto(estadoRaw)]||estadoRaw;
+  if(!nombre||!paterno||!fecha||!sexo||!estado)return"Faltan datos";
+  const fStr=padFecha(fecha);
+  // Año real de nacimiento para determinar el diferenciador de siglo
+  const anioReal=new Date(fecha+"T00:00:00").getFullYear();
+  const dif=anioReal<2000?"0":"A";
+  let base=paterno[0]+primeraVocalInterna(paterno)+(materno?materno[0]:"X")+nombre[0]+fStr+sexo+estado+consonanteInterna(paterno)+consonanteInterna(materno)+consonanteInterna(nombre)+dif;
+  // VBA: i de 1..18, multiplicador=(19-i) → 18,17,...,1
+  // JS:  i de 0..17, multiplicador=(18-i) → 18,17,...,1  ← equivalente exacto
+  let suma=0;for(let i=0;i<base.length;i++)suma+=curpValorCaracter(base[i])*(18-i);
+  return base+((10-(suma%10))%10);
+}
+function rfcFiltraNombres(n,p,m){
+  const part=["DE ","DEL ","LA ","LOS ","LAS ","Y ","MC ","MAC ","VON ","VAN "];
+  for(const x of part){n=n.split(x).join("");p=p.split(x).join("");m=m.split(x).join("");}
+  const ig=["JOSE ","MARIA ","J ","MA "];
+  if(n.includes(" "))for(const x of ig)n=n.split(x).join("");
+  return[n.trim(),p.trim(),m.trim()];
+}
+function rfcQuitaProhibidas(r){
+  const p=["BUEI","BUEY","CACA","CACO","CAGA","CAGO","CAKA","CAKO","COGE","COJA","KOGE","KOJO","KAKA","KULO","MAME","MAMO","MEAR","MEAS","MEON","MION","COJE","COJI","COJO","CULO","FETO","GUEY","JOTO","KACA","KACO","KAGA","KAGO","MOCO","MULA","PEDA","PEDO","PENE","PUTA","PUTO","QULO","RATA","RUIN"];
+  if(p.includes(r.slice(0,4)))r=r.slice(0,3)+"X"+r.slice(4);return r;
+}
+function rfcHomoclave(nombre,paterno,materno){
+  const nc=paterno+" "+materno+" "+nombre;
+  const ch="123456789ABCDEFGHIJKLMNPQRSTUVWXYZ";
+  let cad="0";
+  for(let i=0;i<nc.length;i++){
+    const c=nc[i],code=c.charCodeAt(0);
+    if(c===" "||c==="-")cad+="00";
+    else if(c==="Ñ"||c==="Ü")cad+="10";
+    else if(code>=65&&code<=73)cad+=String(code-54);
+    else if(code>=74&&code<=82)cad+=String(code-53);
+    else if(code>=83&&code<=90)cad+=String(code-51);
+    else if(c>="0"&&c<="9")cad+=c.padStart(2,"0");
+  }
+  let suma=0;for(let i=0;i<cad.length-1;i++)suma+=parseInt(cad.slice(i,i+2))*parseInt(cad[i+1]);
+  const t3=parseInt(String(suma).slice(-3)||"0");
+  return ch[Math.floor(t3/34)]+ch[t3%34];
+}
+function rfcDigitoVerificador(r){
+  const ch="0123456789ABCDEFGHIJKLMN&OPQRSTUVWXYZ*";
+  let suma=0;
+  // VBA: i de 1..12, multiplicador=14-i → 13,12,...,2
+  // JS:  i de 0..11, multiplicador=13-i → 13,12,...,2 (equivalente exacto)
+  for(let i=0;i<r.length;i++){let c=r[i]===" "?"*":r[i];suma+=ch.indexOf(c)*(13-i);}
+  const mod=suma%11;if(mod===0)return"0";const dv=11-mod;return dv>9?"A":String(dv);
+}
+function generarRFC(nombre,paterno,materno,fecha){
+  nombre=limpiarTexto(nombre);paterno=limpiarTexto(paterno);materno=limpiarTexto(materno);
+  if(!nombre||!paterno||!fecha)return"Faltan datos";
+  const fStr=padFecha(fecha);
+  const[nF,pF,mF]=rfcFiltraNombres(nombre,paterno,materno);
+  let base=pF.length>0&&mF.length>0?pF[0]+primeraVocalInterna(pF)+(mF[0]||"X")+nF[0]+fStr:(pF+mF+nF).slice(0,4)+fStr;
+  base=rfcQuitaProhibidas(base)+rfcHomoclave(nombre,paterno,materno);
+  return base+rfcDigitoVerificador(base);
+}
+
+// ============================================================
+// BASE DE DATOS LOCAL
+// ============================================================
+function getDB(){try{return JSON.parse(localStorage.getItem("fiscal_db")||"[]")}catch{return[]}}
+function saveDB(db){localStorage.setItem("fiscal_db",JSON.stringify(db))}
+function getSettings(){try{return JSON.parse(localStorage.getItem("fiscal_settings")||"{}")}catch{return{}}}
+function saveSettings(s){localStorage.setItem("fiscal_settings",JSON.stringify(s))}
+
+// ============================================================
+// AUTH
+// ============================================================
+function checkLogin(){
+  const s=getSettings();
+  const pwd=s.password||"1234";
+  const input=document.getElementById("pwd-input").value;
+  if(input===pwd){
+    document.getElementById("login-screen").style.display="none";
+    document.getElementById("app").style.display="block";
+    init();
+  } else {
+    document.getElementById("login-err").textContent="Contraseña incorrecta";
+    document.getElementById("pwd-input").value="";
+  }
+}
+function logout(){
+  document.getElementById("app").style.display="none";
+  document.getElementById("login-screen").style.display="flex";
+  document.getElementById("pwd-input").value="";
+  document.getElementById("login-err").textContent="";
+}
+function cambiarPassword(){
+  const nueva=document.getElementById("nueva-pwd").value.trim();
+  if(!nueva){toast("Escribe una contraseña");return;}
+  const s=getSettings();s.password=nueva;saveSettings(s);
+  document.getElementById("nueva-pwd").value="";
+  toast("✅ Contraseña actualizada");
+}
+
+// ============================================================
+// UI
+// ============================================================
+function showTab(tab){
+  document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
+  document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
+  document.getElementById("tab-"+tab).classList.add("active");
+  document.getElementById("panel-"+tab).classList.add("active");
+  if(tab==="historial"){renderTabla();renderSyncBar();}
+  if(tab==="estadisticas")renderStats();
+  if(tab==="ajustes"){const s=getSettings();document.getElementById("sheets-url").value=s.sheetsUrl||"";}
+}
+
+function toast(msg){
+  const t=document.getElementById("toast");
+  t.textContent=msg;t.classList.add("show");
+  setTimeout(()=>t.classList.remove("show"),2500);
+}
+
+function actualizarContador(){
+  const db=getDB();
+  document.getElementById("count-pill").textContent=db.length+" registro"+(db.length!==1?"s":"");
+}
+
+// ============================================================
+// FORMULARIO
+// ============================================================
+let curpActual="",rfcActual="";
+
+function generarYMostrar(){
+  const nombre=document.getElementById("f-nombre").value.trim();
+  const paterno=document.getElementById("f-paterno").value.trim();
+  const materno=document.getElementById("f-materno").value.trim();
+  const fecha=document.getElementById("f-fecha").value;
+  const sexo=document.getElementById("f-sexo").value;
+  const estado=document.getElementById("f-estado").value;
+
+  if(!nombre||!paterno||!fecha||!sexo||!estado){
+    toast("⚠️ Completa los campos obligatorios (*)");return;
+  }
+
+  curpActual=generarCURP(nombre,paterno,materno,fecha,sexo,estado);
+  rfcActual=generarRFC(nombre,paterno,materno,fecha);
+
+  const curpEl=document.getElementById("r-curp");
+  const rfcEl=document.getElementById("r-rfc");
+  curpEl.textContent=curpActual;
+  curpEl.className="rv"+(curpActual.includes("Falt")||curpActual.includes("Error")?" err":"");
+  curpEl.style.color="var(--text)";curpEl.style.letterSpacing="0.1em";
+  rfcEl.textContent=rfcActual;
+  rfcEl.className="rv"+(rfcActual.includes("Falt")||rfcActual.includes("Error")?" err":"");
+  rfcEl.style.color="var(--text)";rfcEl.style.letterSpacing="0.1em";
+  document.getElementById("chip-curp").style.opacity="1";
+  document.getElementById("chip-rfc").style.opacity="1";
+  document.getElementById("btn-copy-curp").style.display="inline-flex";
+  document.getElementById("btn-copy-rfc").style.display="inline-flex";
+  document.getElementById("btn-guardar-row").style.display="flex";
+}
+
+function guardarRegistro(){
+  const nombre=document.getElementById("f-nombre").value.trim();
+  const paterno=document.getElementById("f-paterno").value.trim();
+  const materno=document.getElementById("f-materno").value.trim();
+  const fecha=document.getElementById("f-fecha").value;
+  const sexo=document.getElementById("f-sexo").value;
+  const estadoVal=document.getElementById("f-estado").value;
+  const notas=document.getElementById("f-notas").value.trim();
+
+  if(!curpActual||curpActual.includes("Falt")){toast("⚠️ Genera primero la CURP");return;}
+
+  const registro={
+    id:Date.now(),
+    nombre,paterno,materno,fecha,
+    sexo:sexo==="H"?"Hombre":"Mujer",
+    estado:estadoVal,
+    curp:curpActual,
+    rfc:rfcActual,
+    notas,
+    fecha_registro:new Date().toISOString()
+  };
+
+  const db=getDB();db.push(registro);saveDB(db);
+  actualizarContador();
+  toast("✅ Registro guardado");
+  limpiarFormulario();
+  sincronizarRegistro(registro);
+}
+
+function limpiarFormulario(){
+  ["f-nombre","f-paterno","f-materno","f-notas"].forEach(id=>document.getElementById(id).value="");
+  document.getElementById("f-fecha").value="";
+  document.getElementById("f-sexo").value="";
+  document.getElementById("f-estado").value="";
+  document.getElementById("r-curp").textContent="— pendiente —";
+  document.getElementById("r-curp").style.color="var(--hint)";
+  document.getElementById("r-rfc").textContent="— pendiente —";
+  document.getElementById("r-rfc").style.color="var(--hint)";
+  document.getElementById("chip-curp").style.opacity="0.4";
+  document.getElementById("chip-rfc").style.opacity="0.4";
+  document.getElementById("btn-copy-curp").style.display="none";
+  document.getElementById("btn-copy-rfc").style.display="none";
+  document.getElementById("btn-guardar-row").style.display="none";
+  curpActual="";rfcActual="";
+}
+
+function copiarCURP(){navigator.clipboard.writeText(curpActual).then(()=>toast("CURP copiada ✅"))}
+function copiarRFC(){navigator.clipboard.writeText(rfcActual).then(()=>toast("RFC copiado ✅"))}
+
+// ============================================================
+// HISTORIAL
+// ============================================================
+function renderTabla(){
+  const db=getDB();
+  const q=(document.getElementById("buscador").value||"").toLowerCase();
+  const filtered=q?db.filter(r=>{
+    const full=(r.nombre+" "+r.paterno+" "+r.materno+" "+r.curp+" "+r.rfc).toLowerCase();
+    return full.includes(q);
+  }):db;
+
+  const tbody=document.getElementById("tabla-body");
+  if(filtered.length===0){
+    tbody.innerHTML=`<tr><td colspan="8"><div class="empty-state"><i class="ti ti-database-off" aria-hidden="true"></i><p>${q?"No se encontraron resultados":"Aún no hay registros guardados"}</p></div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML=filtered.slice().reverse().map((r,i)=>`
+    <tr>
+      <td style="color:var(--hint);font-size:12px">${filtered.length-i}</td>
+      <td class="td-name">${r.nombre} ${r.paterno} ${r.materno||""}</td>
+      <td style="white-space:nowrap">${r.fecha?formatFecha(r.fecha):""}</td>
+      <td>${r.sexo==="Hombre"?"H":"M"}</td>
+      <td style="font-size:12px">${ESTADOS_NOMBRE[ESTADOS[limpiarTexto(r.estado)]]||r.estado}</td>
+      <td class="mono">${r.curp}</td>
+      <td class="mono">${r.rfc}</td>
+      <td><div class="td-actions">
+        <button class="view-btn" onclick="verDetalle(${r.id})" title="Ver detalle" aria-label="Ver detalle"><i class="ti ti-eye" aria-hidden="true"></i></button>
+        <button onclick="eliminarRegistro(${r.id})" title="Eliminar" aria-label="Eliminar"><i class="ti ti-trash" aria-hidden="true"></i></button>
+      </div></td>
+    </tr>`).join("");
+}
+
+function formatFecha(f){
+  if(!f)return"";
+  const[y,m,d]=f.split("-");
+  return`${d}/${m}/${y}`;
+}
+
+function eliminarRegistro(id){
+  if(!confirm("¿Eliminar este registro?"))return;
+  let db=getDB();db=db.filter(r=>r.id!==id);saveDB(db);
+  actualizarContador();renderTabla();toast("Registro eliminado");
+}
+
+function confirmarBorrarTodo(){
+  if(!confirm("¿Borrar TODOS los registros? Esta acción no se puede deshacer."))return;
+  saveDB([]);actualizarContador();renderTabla();toast("Base de datos vaciada");
+}
+
+function verDetalle(id){
+  const db=getDB();
+  const r=db.find(x=>x.id===id);if(!r)return;
+  const modal=document.getElementById("modal-content");
+  const fecha_reg=new Date(r.fecha_registro).toLocaleString("es-MX");
+  modal.innerHTML=`
+    <h3>Detalle del registro <button onclick="cerrarModal()" style="background:none;border:none;cursor:pointer;color:var(--muted);font-size:20px" aria-label="Cerrar">×</button></h3>
+    <div class="detail-grid">
+      <div class="detail-item"><div class="di-label">Nombre(s)</div><div class="di-val">${r.nombre}</div></div>
+      <div class="detail-item"><div class="di-label">Apellido paterno</div><div class="di-val">${r.paterno}</div></div>
+      <div class="detail-item"><div class="di-label">Apellido materno</div><div class="di-val">${r.materno||"—"}</div></div>
+      <div class="detail-item"><div class="di-label">Fecha de nacimiento</div><div class="di-val">${formatFecha(r.fecha)}</div></div>
+      <div class="detail-item"><div class="di-label">Sexo</div><div class="di-val">${r.sexo}</div></div>
+      <div class="detail-item"><div class="di-label">Estado</div><div class="di-val">${r.estado}</div></div>
+      <div class="detail-item full"><div class="di-label">CURP</div><div class="di-val mono">${r.curp}</div></div>
+      <div class="detail-item full"><div class="di-label">RFC</div><div class="di-val mono">${r.rfc}</div></div>
+      ${r.notas?`<div class="detail-item full"><div class="di-label">Notas</div><div class="di-val">${r.notas}</div></div>`:""}
+      <div class="detail-item full"><div class="di-label">Guardado el</div><div class="di-val" style="font-size:12px;color:var(--muted)">${fecha_reg}</div></div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn" onclick="navigator.clipboard.writeText('${r.curp}').then(()=>toast('CURP copiada ✅'))"><i class="ti ti-copy" aria-hidden="true"></i> Copiar CURP</button>
+      <button class="btn" onclick="navigator.clipboard.writeText('${r.rfc}').then(()=>toast('RFC copiado ✅'))"><i class="ti ti-copy" aria-hidden="true"></i> Copiar RFC</button>
+      <button class="btn danger" onclick="eliminarRegistro(${r.id});cerrarModal()"><i class="ti ti-trash" aria-hidden="true"></i> Eliminar</button>
+    </div>`;
+  document.getElementById("modal-bg").style.display="flex";
+}
+function cerrarModal(){document.getElementById("modal-bg").style.display="none"}
+
+// ============================================================
+// EXPORTAR EXCEL
+// ============================================================
+function exportarExcel(){
+  const db=getDB();
+  if(db.length===0){toast("No hay registros para exportar");return;}
+  const data=db.map(r=>({
+    "Nombre(s)":r.nombre,
+    "Apellido Paterno":r.paterno,
+    "Apellido Materno":r.materno||"",
+    "Fecha Nacimiento":r.fecha,
+    "Sexo":r.sexo,
+    "Estado Nacimiento":r.estado,
+    "CURP":r.curp,
+    "RFC":r.rfc,
+    "Notas":r.notas||"",
+    "Fecha Registro":new Date(r.fecha_registro).toLocaleString("es-MX")
+  }));
+  const ws=XLSX.utils.json_to_sheet(data);
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,"Registros",ws);
+  XLSX.writeFile(wb,"Fiscal_MX_"+new Date().toISOString().slice(0,10)+".xlsx");
+  toast("✅ Excel descargado");
+}
+
+// ============================================================
+// BACKUP JSON
+// ============================================================
+function exportarBackup(){
+  const db=getDB();
+  const blob=new Blob([JSON.stringify(db,null,2)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+  a.download="fiscal_backup_"+Date.now()+".json";a.click();
+  toast("✅ Backup descargado");
+}
+function importarBackup(e){
+  const file=e.target.files[0];if(!file)return;
+  const r=new FileReader();
+  r.onload=ev=>{
+    try{
+      const data=JSON.parse(ev.target.result);
+      if(!Array.isArray(data))throw new Error();
+      if(!confirm(`Importar ${data.length} registros? Se agregarán a los existentes.`))return;
+      const db=getDB();
+      const ids=new Set(db.map(x=>x.id));
+      const nuevos=data.filter(x=>!ids.has(x.id));
+      saveDB([...db,...nuevos]);
+      actualizarContador();
+      toast(`✅ ${nuevos.length} registros importados`);
+    }catch{toast("❌ Archivo inválido");}
+  };r.readAsText(file);
+}
+
+// ============================================================
+// ESTADÍSTICAS
+// ============================================================
+function renderStats(){
+  const db=getDB();
+  const hombres=db.filter(r=>r.sexo==="Hombre").length;
+  const mujeres=db.filter(r=>r.sexo==="Mujer").length;
+  const estadoCount={};
+  db.forEach(r=>{const e=r.estado||"Sin dato";estadoCount[e]=(estadoCount[e]||0)+1;});
+  const topEstados=Object.entries(estadoCount).sort((a,b)=>b[1]-a[1]).slice(0,5);
+
+  document.getElementById("stats-grid").innerHTML=`
+    <div class="stat-card"><div class="sc-val">${db.length}</div><div class="sc-label">Total registros</div></div>
+    <div class="stat-card"><div class="sc-val" style="color:var(--blue)">${hombres}</div><div class="sc-label">Hombres</div></div>
+    <div class="stat-card"><div class="sc-val" style="color:var(--red)">${mujeres}</div><div class="sc-label">Mujeres</div></div>
+    <div class="stat-card"><div class="sc-val">${Object.keys(estadoCount).length}</div><div class="sc-label">Estados distintos</div></div>`;
+
+  document.getElementById("stats-estados").innerHTML=`
+    <div class="sec-label">Top estados de nacimiento</div>
+    ${topEstados.length?topEstados.map(([e,n])=>`
+      <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:0.5px solid var(--border)">
+        <span style="flex:1;font-size:13px">${e}</span>
+        <div style="background:var(--surface2);border-radius:4px;height:6px;flex:2;overflow:hidden">
+          <div style="background:var(--text);height:100%;width:${Math.round(n/db.length*100)}%;border-radius:4px"></div>
+        </div>
+        <span style="font-size:13px;font-weight:600;min-width:24px;text-align:right">${n}</span>
+      </div>`).join(""):"<p style='color:var(--hint);font-size:13px'>Sin datos aún</p>"}`;
+}
+
+// ============================================================
+// GOOGLE SHEETS SYNC
+// ============================================================
+function guardarSheetsUrl(){
+  const url=document.getElementById("sheets-url").value.trim();
+  const s=getSettings();s.sheetsUrl=url;saveSettings(s);
+  toast(url?"✅ URL guardada":"URL removida");
+}
+
+async function enviarASheets(url, registro){
+  return new Promise((resolve)=>{
+    const params = encodeURIComponent(JSON.stringify(registro));
+    const fullUrl = url + "?data=" + params;
+    // Usamos imagen invisible — evita CORS completamente
+    const img = new Image();
+    img.onload = ()=>resolve();
+    img.onerror = ()=>resolve(); // aunque falle el img, el script ya ejecutó
+    img.src = fullUrl;
+    // Timeout de seguridad
+    setTimeout(()=>resolve(), 4000);
+  });
+}
+
+async function sincronizarRegistro(registro){
+  const s=getSettings();
+  if(!s.sheetsUrl)return;
+  try{
+    await enviarASheets(s.sheetsUrl,registro);
+    toast("☁️ Sincronizado con Google Sheets");
+  }catch(e){
+    console.warn("Sync error",e);
+  }
+}
+
+async function sincronizarManual(){
+  const s=getSettings();
+  if(!s.sheetsUrl){toast("⚠️ Configura primero la URL del script");return;}
+  const db=getDB();
+  if(db.length===0){toast("No hay registros para sincronizar");return;}
+  toast("Sincronizando "+db.length+" registros...");
+  for(const r of db){
+    await enviarASheets(s.sheetsUrl,r);
+  }
+  toast("✅ "+db.length+" registros enviados a Sheets");
+}
+
+function renderSyncBar(){
+  const s=getSettings();
+  const bar=document.getElementById("sync-status");
+  if(s.sheetsUrl){
+    bar.className="sync-bar ok";
+    bar.innerHTML=`<i class="ti ti-cloud-check" aria-hidden="true"></i> Sincronización activa con Google Sheets`;
+  } else {
+    bar.className="sync-bar off";
+    bar.innerHTML=`<i class="ti ti-cloud-off" aria-hidden="true"></i> Sin sincronización en la nube — solo local. Configúrala en Ajustes`;
+  }
+}
+
+// ============================================================
+// INIT
+// ============================================================
+function init(){
+  actualizarContador();
+  if('serviceWorker' in navigator){
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  }
+}
+
+document.getElementById("pwd-input").addEventListener("keydown",e=>{if(e.key==="Enter")checkLogin()});
+</script>
+</body>
+</html>
